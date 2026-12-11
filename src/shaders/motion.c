@@ -3298,7 +3298,11 @@ static bool frame_interp_gather(pl_shader sh,
         quality     = min(in_a ? fa.z : 1.0, in_b ? fb.z : 1.0);                \
         if (!in_a && !in_b)                                                     \
             quality = 0.0;                                                      \
-        return ${fr.mix}(pa, pb, t, sa + 1e-3, sb + 1e-3);                      \
+                                                                                \
+        float agree;                                                            \
+        vec4 color = ${fr.mix}(pa, pb, t, sa + 1e-3, sb + 1e-3, agree);         \
+        consistency *= 1.0 - sa * sb * (1.0 - agree);                           \
+        return color;                                                           \
     }                                                                           \
                                                                                 \
     bool gather_similar(vec2 a, vec2 b)                                         \
