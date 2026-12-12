@@ -2372,8 +2372,8 @@ static bool motion_inpaint(pl_dispatch dispatch, struct sh_motion_obj *obj,
         // clang-format off
 #pragma GLSL /* motion_inpaint */                                               \
         {                                                                       \
-            ivec2 lmax = ${texSize: lvl} - 1;                                   \
             @if (i > 0) {                                                       \
+            ivec2 lmax = ${texSize: lvl} - 1;                                   \
             const float lvl_scale = ${const float: 1.0f / (1 << i)};            \
             vec2 q = (vec2(base_pos) + 0.5) * lvl_scale - 0.5;                  \
             ivec2 q0 = ivec2(floor(q));                                         \
@@ -2390,7 +2390,7 @@ static bool motion_inpaint(pl_dispatch dispatch, struct sh_motion_obj *obj,
             ivec2 lvl_pos = clamp(q0 + off, ivec2(0), lmax);                    \
             vis_i = vq[best];                                                   \
             @} else {                                                           \
-            ivec2 lvl_pos = min(base_pos, lmax);                                \
+            ivec2 lvl_pos = base_pos;                                           \
             vis_i = texelFetch($lvl, lvl_pos, 0).z;                             \
             @}                                                                  \
             mv_i = texelFetch($lvl, lvl_pos, 0).xy;                             \
