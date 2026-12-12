@@ -486,7 +486,6 @@ static bool motion_plan(pl_gpu gpu,
     const bool is_top = s->level == levels - 1;
     const bool is_base = s->level == 0;
     const struct motion_seeds seeds = motion_seeds_plan(has_parent, true);
-    const int grid_w = s->output->params.w, grid_h = s->output->params.h;
 
     const int block_size = params->block_size_coarse;
     const int radius = is_top && !is_base ? params->search_radius_coarse
@@ -500,10 +499,8 @@ static bool motion_plan(pl_gpu gpu,
     // This should not occur for any reasonable radius choice.
     const int threads_block = PL_MIN(ncand, max_threads);
 
-    // This should not occur for any reasonable resolution of image.
-    int bpgx = PL_MIN(MOTION_BPGX, grid_w);
-    int bpgy = PL_MIN(MOTION_BPGY, grid_h);
-
+    int bpgx = MOTION_BPGX;
+    int bpgy = MOTION_BPGY;
     while (bpgx > 1 || bpgy > 1) {
         const struct motion_shmem_layout shmem = motion_compute_shmem_layout(
             block_size, radius, bpgx, bpgy, seeds.num, is_base, is_top);
