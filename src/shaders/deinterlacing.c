@@ -28,6 +28,11 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
     params = PL_DEF(params, &pl_deinterlace_default_params);
 
     pl_tex top = src->cur.top;
+    if (top->sampler_type == PL_SAMPLER_RECT) {
+        SH_FAIL(sh, "pl_shader_deinterlace: rect textures not supported");
+        return;
+    }
+
     if (!sh_require(sh, PL_SHADER_SIG_NONE, top->params.w, top->params.h))
         return;
 
