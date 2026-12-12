@@ -2262,7 +2262,7 @@ static bool motion_quality_blur(pl_dispatch dispatch, struct sh_motion_obj *obj,
     ivec2 out_size  = ivec2(${int: out_w}, ${int: out_h});                      \
     ivec2 out_pos   = ivec2(gl_GlobalInvocationID.xy);                          \
     float falloff   = ${dynamic float: falloff};                                \
-    const int pairs = ${const int: pairs};                                      \
+    int pairs       = ${dynamic int: pairs};                                    \
     @if (is_vertical) {                                                         \
         const vec2 dir = vec2(0.0, 1.0);                                        \
     @} else {                                                                   \
