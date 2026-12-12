@@ -2264,7 +2264,7 @@ static bool motion_quality_blur(pl_dispatch dispatch, struct sh_motion_obj *obj,
 
     // clang-format off
 #pragma GLSL /* motion_quality_blur */                                          \
-    vec2 in_size    = ${texSize: in};                                           \
+    vec2 in_size    = vec2(${texSize: in});                                     \
     ivec2 out_size  = ivec2(${int: out_w}, ${int: out_h});                      \
     ivec2 out_pos   = ivec2(gl_GlobalInvocationID.xy);                          \
     float falloff   = ${dynamic float: falloff};                                \

@@ -204,7 +204,7 @@ ident_t sh_bind(pl_shader sh, pl_tex tex,
                 const char *name, const pl_rect2df *rect,
                 ident_t *out_pos, ident_t *out_pt);
 
-// Returns a macro that gives a vec2 holding the size of the texture `tex`, in
+// Returns a macro that gives an ivec2 holding the size of the texture `tex`, in
 // texels per unit of its sampling coordinates. `tex` is either bound to `sh` or
 // the sampler that `sh` takes as its input. Available as `${texSize: tex}` in
 // #pragma GLSL.
