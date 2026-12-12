@@ -2013,7 +2013,8 @@ static bool motion_global_sum_pass(pl_dispatch dispatch,
 {
     const int grid_w = s->input->params.w, grid_h = s->input->params.h;
     const int dim = MOTION_GLOBAL_WORKGROUP_DIM;
-    const float norm = 2.0f / PL_MAX(obj->frame_w, obj->frame_h);
+    const int w = obj->frame_w, h = obj->frame_h;
+    const float norm = 2.0f / PL_MAX(w, h);
     // The sums are means, so that they cannot overflow
     const float scale = (float) MOTION_GLOBAL_SCALE / (2 * grid_w * grid_h);
 
@@ -2058,7 +2059,7 @@ static bool motion_global_sum_pass(pl_dispatch dispatch,
                                                                                 \
     ivec2 grid_size = ivec2(${int: grid_w}, ${int: grid_h});                    \
     ivec2 flow_pos  = ivec2(gl_GlobalInvocationID.xy);                          \
-    vec2 size       = vec2(${int: obj->frame_w}, ${int: obj->frame_h});         \
+    vec2 size       = vec2(${dynamic int: w}, ${dynamic int: h});               \
     ivec2 fetch_pos = min(flow_pos, grid_size - ivec2(1));                      \
     vec4 flow_fwd = texelFetch($flow_in, fetch_pos, 0);                         \
     vec4 flow_bwd = texelFetch($other,   fetch_pos, 0);                         \
@@ -2066,7 +2067,7 @@ static bool motion_global_sum_pass(pl_dispatch dispatch,
     bool valid = all(lessThan(flow_pos, grid_size));                            \
     /* The quality of the vectors, taken from the coarser parents */            \
     ivec2 weights_size = ivec2(${int: weights_w}, ${int: weights_h});           \
-    ivec2 weights_pos = min(fetch_pos >> ${const int: s->level},                \
+    ivec2 weights_pos = min(fetch_pos >> ${dynamic int: s->level},              \
                             weights_size - ivec2(1));                           \
     vec4 weight_fwd = texelFetch($wfwd, weights_pos, 0);                        \
     vec4 weight_bwd = texelFetch($wbwd, weights_pos, 0);                        \
@@ -2075,8 +2076,8 @@ static bool motion_global_sum_pass(pl_dispatch dispatch,
     float wf = valid ? qf : 0.0;                                                \
     float wb = valid ? qb : 0.0;                                                \
     const int bs = ${const int: obj->params.block_size_coarse};                 \
-    const float scale = ${const float: scale};                                  \
-    float norm = ${float: norm};                                                \
+    float scale = ${dynamic float: scale};                                      \
+    float norm  = ${dynamic float: norm};                                       \
     vec2 lo = vec2(flow_pos * bs);                                              \
     vec2 hi = min(lo + vec2(bs), size);                                         \
     vec2 center = 0.5 * (lo + hi) - 0.5 * size;                                 \
@@ -2154,7 +2155,6 @@ static bool motion_global_solve_pass(pl_dispatch dispatch,
 {
     const bool is_refit = s->is_refit;
     const int w = obj->frame_w, h = obj->frame_h;
-    const float norm = 2.0f / PL_MAX(w, h);
 
     pl_shader sh = pass_begin(dispatch, 1, 1, 0, "global motion solve");
     if (!sh)
@@ -2197,10 +2197,10 @@ static bool motion_global_solve_pass(pl_dispatch dispatch,
     }                                                                           \
                                                                                 \
     /* From the units of the fit to normalized positions and pixels */          \
-    vec2 half_size = vec2(${const float: 0.5f * w}, ${const float: 0.5f * h});  \
+    vec2 half_size = 0.5 * vec2(${dynamic int: w}, ${dynamic int: h});          \
     global_mat = mat2(cx.y * half_size.x, cy.y * half_size.x,                   \
                       cx.z * half_size.y, cy.z * half_size.y);                  \
-    global_off = vec2(cx.x, cy.x) / ${const float: norm};                       \
+    global_off = vec2(cx.x, cy.x) * max(half_size.x, half_size.y);              \
     @if (!is_refit)                                                             \
         global_conf = s[13] > 0.0 ? s[12] / s[13] : 0.0;
     // clang-format on
