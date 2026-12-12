@@ -1174,9 +1174,10 @@ static bool motion_search_pass(pl_dispatch dispatch, struct sh_motion_obj *obj,
     const int rank_prior = seeds.rank[MOTION_SEED_PRIOR];
     const bool is_prior_negated = prior_kind != MOTION_PRIOR_SAME;
     const bool is_prior_inverted = prior_kind == MOTION_PRIOR_INVERT;
-    ident_t prior = NULL_IDENT;
+    ident_t prior = NULL_IDENT, prior_pt = NULL_IDENT;
     if (has_prior) {
-        prior = bind_tex(sh, "prior", prior_tex);
+        prior = sh_bind(sh, prior_tex, PL_TEX_ADDRESS_CLAMP,
+                        PL_TEX_SAMPLE_NEAREST, "prior", NULL, NULL, &prior_pt);
     }
 
     // Partial SSD of each seed candidate of each block of the tile, one per
@@ -1250,19 +1251,15 @@ static bool motion_search_pass(pl_dispatch dispatch, struct sh_motion_obj *obj,
         /* Use the vector of the corresponding block in the same motion search  \
          * pyramid level of the prior field, see `motion_prior`. */             \
         ivec2 prior_seed(ivec2 flow_pos) {                                      \
-            ivec2 prior_size = textureSize($prior, 0);                          \
-            ivec2 prior_pos  = clamp(flow_pos, ivec2(0), prior_size - 1);       \
-            vec2 mv = texelFetch($prior, prior_pos, 0).xy;                      \
+            vec2 center = (vec2(flow_pos) + 0.5) * $prior_pt;                   \
+            vec2 mv     = textureLod($prior, center, 0.0).xy;                   \
             @if (is_prior_inverted) {                                           \
                 /* The prior field maps its blocks onto the frame of this       \
                  * search. Find the block that lands on this one, i.e. solve    \
                  * `center = q + mv(q)` for `q`, by fixed point iteration. */   \
-                vec2 center = (vec2(flow_pos) + 0.5) * float(bs);               \
-                for (int i = 0; i < 2; i++) {                                   \
-                    ivec2 q = ivec2(floor((center - mv) / float(bs)));          \
-                    q = clamp(q, ivec2(0), prior_size - 1);                     \
-                    mv = texelFetch($prior, q, 0).xy;                           \
-                }                                                               \
+                vec2 pt = $prior_pt / vec2(bs);                                 \
+                for (int i = 0; i < 2; i++)                                     \
+                    mv = textureLod($prior, center - mv * pt, 0.0).xy;          \
             @}                                                                  \
             @if (is_prior_negated)                                              \
                 mv = -mv;                                                       \
