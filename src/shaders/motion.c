@@ -1869,6 +1869,7 @@ static bool motion_fill_inline(pl_dispatch dispatch, struct sh_motion_obj *obj,
     ident_t flow_in  = bind_tex(sh, "flow_in", s->input);
     ident_t other    = bind_tex(sh, "other", s->other);
     ident_t flow_out = bind_img(sh, "flow_out", s->output);
+    ident_t quad     = sh_tex_quad(sh, 0x3, other, &s->other->params);
     ident_t parent   = has_parent ? bind_tex(sh, "parent", s->parent) : NULL_IDENT;
 
     // clang-format off
@@ -1884,12 +1885,9 @@ static bool motion_fill_inline(pl_dispatch dispatch, struct sh_motion_obj *obj,
         /* How close the vectors of the other direction around where the        \
          * vector lands come to leading back. */                                \
         float dist = 1e30;                                                      \
-        ivec2 other_base = ivec2(floor(to / float(bs) - 0.5));                  \
-        for (int k = 0; k < 4; k++) {                                           \
-            ivec2 off = ivec2(k & 1, k >> 1);                                   \
-            ivec2 other_pos = clamp(other_base + off, ivec2(0), grid_size - 1); \
-            dist = min(dist, length(mv + texelFetch($other, other_pos, 0).xy)); \
-        }                                                                       \
+        mat2x4 back = $quad(ivec2(floor(to / float(bs) - 0.5)));                \
+        for (int k = 0; k < 4; k++)                                             \
+            dist = min(dist, length(mv + vec2(back[0][k], back[1][k])));        \
                                                                                 \
         /* The confidence is a function of the round-trip distance. */          \
         float conf = dist * ${const float: 1.0f / MOTION_FILL_INLINE_FALLOFF};  \
