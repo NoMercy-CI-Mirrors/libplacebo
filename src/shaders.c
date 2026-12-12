@@ -579,15 +579,23 @@ ident_t sh_bind(pl_shader sh, pl_tex tex,
     return itex;
 }
 
-// Returns the sampler type of the texture `tex`, which is either bound to `sh`
-// or the sampler that `sh` takes as its input.
-static enum pl_sampler_type tex_sampler_type(pl_shader sh, ident_t tex)
+// Returns the texture bound to `sh` as `tex`, or NULL if there is none.
+static pl_tex bound_tex(pl_shader sh, ident_t tex)
 {
     for (int i = 0; i < sh->descs.num; i++) {
         const struct pl_shader_desc *sd = &sh->descs.elem[i];
         if (sh_ident_unpack(sd->desc.name) == tex)
-            return ((pl_tex) sd->binding.object)->sampler_type;
+            return sd->binding.object;
     }
+
+    return NULL;
+}
+
+// Returns the sampler type of the texture, or the input if NULL
+static enum pl_sampler_type tex_sampler_type(pl_shader sh, pl_tex tex)
+{
+    if (tex)
+        return tex->sampler_type;
 
     pl_assert(sh->input == PL_SHADER_SIG_SAMPLER);
     return sh->sampler_type;
@@ -596,8 +604,14 @@ static enum pl_sampler_type tex_sampler_type(pl_shader sh, ident_t tex)
 ident_t sh_tex_size(pl_shader sh, ident_t tex)
 {
     ident_t size = sh_fresh(sh, "tex_size");
-    if (tex_sampler_type(sh, tex) == PL_SAMPLER_RECT) {
+    pl_tex bound = bound_tex(sh, tex);
+    if (tex_sampler_type(sh, bound) == PL_SAMPLER_RECT) {
         GLSLH("#define "$" ivec2(1) \n", size);
+    } else if (bound) {
+        // textureSize() costs a sampler access on most GPUs
+        GLSLH("#define "$" ivec2("$", "$") \n", size,
+              sh_var_int(sh, "tex_w", bound->params.w, true),
+              sh_var_int(sh, "tex_h", bound->params.h, true));
     } else {
         GLSLH("#define "$" textureSize("$", 0) \n", size, tex);
     }
@@ -607,7 +621,7 @@ ident_t sh_tex_size(pl_shader sh, ident_t tex)
 ident_t sh_tex_fetch(pl_shader sh, ident_t tex)
 {
     ident_t fetch = sh_fresh(sh, "tex_fetch");
-    if (tex_sampler_type(sh, tex) == PL_SAMPLER_RECT) {
+    if (tex_sampler_type(sh, bound_tex(sh, tex)) == PL_SAMPLER_RECT) {
         GLSLH("#define "$"(pos) texelFetch("$", pos) \n", fetch, tex);
     } else {
         GLSLH("#define "$"(pos) texelFetch("$", pos, 0) \n", fetch, tex);
