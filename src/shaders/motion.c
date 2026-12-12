@@ -1873,7 +1873,7 @@ static bool motion_fill_inline(pl_dispatch dispatch, struct sh_motion_obj *obj,
 
     // clang-format off
 #pragma GLSL /* motion_fill_inline */                                           \
-    const int bs      = ${const int: bs};                                       \
+    int bs            = ${dynamic int: bs};                                     \
     vec2 tex_size     = vec2(${dynamic int: tex_w}, ${dynamic int: tex_h});     \
     ivec2 grid_size   = ${texSize: flow_in};                                    \
     ivec2 flow_pos = ivec2(gl_GlobalInvocationID.xy);                           \
@@ -1908,8 +1908,9 @@ static bool motion_fill_inline(pl_dispatch dispatch, struct sh_motion_obj *obj,
         @if (has_parent) {                                                      \
             /* Filled in vectors agree with the other direction, which is    */ \
             /* filled in from the same content, whether right or not.        */ \
+            int blocks       = ${dynamic int: blocks};                          \
             ivec2 parent_max = textureSize($parent, 0) - 1;                     \
-            ivec2 parent_pos = min(flow_pos / ${const int: blocks}, parent_max);\
+            ivec2 parent_pos = min(flow_pos / blocks, parent_max);              \
             vec4 best = texelFetch($parent, parent_pos, 0);                     \
             local = best.w;                                                     \
                                                                                 \
@@ -1927,7 +1928,7 @@ static bool motion_fill_inline(pl_dispatch dispatch, struct sh_motion_obj *obj,
                     best_found = f;                                             \
                 }                                                               \
             }                                                                   \
-            best.xy *= ${const float: scale};                                   \
+            best.xy *= ${dynamic float: scale};                                 \
                                                                                 \
             if (best.z > vis) {                                                 \
                 float wp = best.z * (1.0 - vis);                                \
