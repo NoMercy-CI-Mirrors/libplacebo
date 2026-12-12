@@ -322,6 +322,10 @@ static void sh_partial_sums(pl_shader sh, enum pl_var_type type, uint8_t comps,
 #define MOTION_GATHER_TOLERANCE     2.0f
 #define MOTION_GATHER_TOLERANCE_REL 0.25f
 
+// Difference between two samples of the frames, compared on the square root
+// of the colors, at which they agree 1/e as much as identical samples.
+#define MOTION_GATHER_COLOR_TOLERANCE 0.4f
+
 // Skip candidate vectors that are within this distance of the main vector
 #define MOTION_GATHER_DUPLICATE_PX 0.125f
 
@@ -2902,7 +2906,8 @@ struct interp_frames {
     ident_t pos[2];  // position of the output pixel
     ident_t pt[2];   // size of a texel
     ident_t conv[2]; // convert from the texture to the output color space
-    ident_t mix;     // vec4 mix(vec2 pa, vec2 pb, float t, float wa, float wb)
+    ident_t mix;     // vec4 mix(vec2 pa, vec2 pb, float t, float wa, float wb
+                     //          [, out float agree])
 };
 
 static bool bind_frames(pl_shader sh, const struct pl_frame_interp_input *input,
@@ -2948,14 +2953,24 @@ static bool bind_frames(pl_shader sh, const struct pl_frame_interp_input *input,
 #pragma GLSLH /* bind_frames */                                                 \
     /* The mix of the frames sampled at `pa` and `pb`, weighted by `wa` and     \
      * `wb`, leaving out the samples from outside the frame unless both are */  \
-    vec4 $mix(vec2 pa, vec2 pb, float t, float wa, float wb)                    \
+    /* `agree` is how well the two samples match, from 0 to 1 */                \
+    vec4 $mix(vec2 pa, vec2 pb, float t, float wa, float wb, out float agree)   \
     {                                                                           \
         vec4 ca = $conva(textureLod($texa, pa, 0.0));                           \
         vec4 cb = $convb(textureLod($texb, pb, 0.0));                           \
+        vec3 diff = sqrt(max(ca.rgb, 0.0)) - sqrt(max(cb.rgb, 0.0));            \
+        float tol = ${const float: MOTION_GATHER_COLOR_TOLERANCE};              \
+        agree = exp(-dot(diff, diff) / (tol * tol));                            \
         wa = pa == clamp(pa, 0.0, 1.0) ? (1.0 - t) * wa : 0.0;                  \
         wb = pb == clamp(pb, 0.0, 1.0) ? t * wb : 0.0;                          \
         return wa + wb > 0.0 ? (wa * ca + wb * cb) / (wa + wb)                  \
                              : mix(ca, cb, t);                                  \
+    }                                                                           \
+                                                                                \
+    vec4 $mix(vec2 pa, vec2 pb, float t, float wa, float wb)                    \
+    {                                                                           \
+        float agree;                                                            \
+        return $mix(pa, pb, t, wa, wb, agree);                                  \
     }
     // clang-format on
 
