@@ -1558,8 +1558,7 @@ static bool motion_smooth_pass(pl_dispatch dispatch, struct sh_motion_obj *obj,
 
     ident_t flow_in    = bind_tex(sh, "flow_in", s->input);
     ident_t flow_out   = bind_img(sh, "flow_out", s->output);
-    ident_t load_block = sh_tex_load_block(sh, 3, 3, 0x3, flow_in,
-                                           &s->input->params);
+    ident_t load_block = sh_tex_load_block(sh, 3, 3, 0x3, flow_in);
     ident_t prev       = bind_tex(sh, "prev", prev_tex);
     ident_t gain       = get_target_gain(sh, gain_buf);
 
@@ -1681,8 +1680,7 @@ motion_refine_4x4_pass(pl_dispatch dispatch, struct sh_motion_obj *obj,
     ident_t flow_out   = bind_img(sh, "flow_out", s->output);
     ident_t prev       = bind_tex(sh, "prev", prev_tex);
     ident_t next       = bind_tex(sh, "next", next_tex);
-    ident_t load_block = sh_tex_load_block(sh, win, win, 0x1, prev,
-                                           &prev_tex->params);
+    ident_t load_block = sh_tex_load_block(sh, win, win, 0x1, prev);
     ident_t block_ssd  = sh_block_ssd(sh, win, win, 0, next, &next_tex->params);
     ident_t gain       = get_target_gain(sh, gain_buf);
 
@@ -1791,8 +1789,7 @@ motion_refine_1x1_pass(pl_dispatch dispatch, struct sh_motion_obj *obj,
     ident_t flow_out   = bind_img(sh, "flow_out", s->output);
     ident_t prev       = bind_tex(sh, "prev", prev_tex);
     ident_t next       = bind_tex(sh, "next", next_tex);
-    ident_t load_block = sh_tex_load_block(sh, 3, 3, 0x1, prev,
-                                           &prev_tex->params);
+    ident_t load_block = sh_tex_load_block(sh, 3, 3, 0x1, prev);
     ident_t block_ssd  = sh_block_ssd(sh, 3, 3, 0, next, &next_tex->params);
     ident_t gain       = get_target_gain(sh, gain_buf);
 

@@ -1119,7 +1119,7 @@ ident_t sh_median(pl_shader sh, const int n, uint8_t comps)
 }
 
 ident_t sh_tex_load_block(pl_shader sh, int bw, int bh, uint8_t comps,
-                          ident_t tex, const struct pl_tex_params *tpars)
+                          ident_t tex)
 {
     ident_t fn = sh_fresh(sh, "tex_load_block");
 
@@ -1127,7 +1127,7 @@ ident_t sh_tex_load_block(pl_shader sh, int bw, int bh, uint8_t comps,
     void $fn(ivec2 pos, out ${vecType: comps} v[${const int: bw * bh}])         \
     {                                                                           \
         const ivec2 bs = ivec2(${const int: bw}, ${const int: bh});             \
-        ivec2 tex_size = ivec2(${int: tpars->w}, ${int: tpars->h});             \
+        ivec2 tex_size = ${texSize: tex};                                       \
         for (int i = 0; i < bs.x * bs.y; i++) {                                 \
             ivec2 p = pos + ivec2(i % bs.x, i / bs.x);                          \
             p = clamp(p, ivec2(0), tex_size - 1);                               \
@@ -1159,7 +1159,7 @@ ident_t sh_tex_quad(pl_shader sh, uint8_t comps, ident_t tex,
 #pragma GLSLH                                                                   \
     $type $fn(ivec2 pos)                                                        \
     {                                                                           \
-        ivec2 tex_size = ivec2(${int: tpars->w}, ${int: tpars->h});             \
+        ivec2 tex_size = ${texSize: tex};                                       \
         @if (gather) {                                                          \
             vec2 coord = vec2(pos + 1) / vec2(tex_size);                        \
             @if (n == 1) {                                                      \
