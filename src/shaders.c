@@ -1142,7 +1142,7 @@ ident_t sh_tex_quad(pl_shader sh, uint8_t comps, ident_t tex,
                     const struct pl_tex_params *tpars)
 {
     static const char * const types[] = { "vec4", "mat2x4", "mat3x4", "mat4" };
-    int comp[4], n = 0;
+    int comp[4] = {0}, n = 0;
     for (int c = 0; c < 4; c++) {
         if (comps & (1 << c))
             comp[n++] = c;
