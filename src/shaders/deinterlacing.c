@@ -73,12 +73,12 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
     }
 
     // Don't modify the primary field
-    GLSL("int yh = textureSize("$", 0).y;   \n"
+    GLSL("int yh = "$".y;                 \n"
          "int yo = int("$".y * float(yh));  \n"
          "if (yo %% 2 == %d) {              \n"
          "    res = GET("$", 0, 0);         \n"
          "} else {                          \n",
-         cur, pos,
+         sh_tex_size(sh, cur), pos,
          src->field == PL_FIELD_TOP ? 0 : 1,
          cur);
 
