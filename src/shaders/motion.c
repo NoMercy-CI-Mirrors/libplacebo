@@ -3038,8 +3038,8 @@ static ident_t interp_quality(pl_shader sh, const struct pl_frame_interp_input *
 #pragma GLSLH /* interp_quality */                                              \
     float $fn(vec2 pos)                                                         \
     {                                                                           \
-        vec2 blocks_scale = vec2(${float: scale_x}, ${float: scale_y});         \
-        return texture($quality, pos * blocks_scale).x;                         \
+        vec2 scale = vec2(${dynamic float: scale_x}, ${dynamic float: scale_y});\
+        return texture($quality, pos * scale).x;                                \
     }
     // clang-format on
 
